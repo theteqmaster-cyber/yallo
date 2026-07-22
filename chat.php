@@ -1,17 +1,15 @@
 <?php
 // chat.php - Handles communication with Groq API
-
-// Load .env securely
-$env_path = __DIR__ . '/.env';
-$env = file_exists($env_path) ? parse_ini_file($env_path) : [];
-$groq_api_key = $env['GROQ_API_KEY'] ?? '';
-
-if (!$groq_api_key) {
-    echo json_encode(['error' => 'API Key missing']);
-    exit;
-}
+require_once __DIR__ . '/db.php';
 
 header('Content-Type: application/json');
+
+$groq_api_key = getEnvVar('GROQ_API_KEY');
+
+if (!$groq_api_key) {
+    echo json_encode(['error' => 'API Key missing. Please configure GROQ_API_KEY in Vercel environment settings.']);
+    exit;
+}
 
 $data = json_decode(file_get_contents('php://input'), true);
 $message = $data['message'] ?? '';

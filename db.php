@@ -1,28 +1,44 @@
 <?php
-// db.php - Template for Supabase connection via REST API
-// You will use this to save chat history and fetch it for the Parent Corner.
+// db.php - Supabase connection via REST API & Vercel Env support
+
+function getEnvVar($key, $default = '') {
+    // 1. Check environment variables (Vercel deployment)
+    $val = getenv($key);
+    if ($val !== false && $val !== '') return $val;
+    if (isset($_ENV[$key]) && $_ENV[$key] !== '') return $_ENV[$key];
+    if (isset($_SERVER[$key]) && $_SERVER[$key] !== '') return $_SERVER[$key];
+
+    // 2. Check local .env file (Local development)
+    $env_path = __DIR__ . '/.env';
+    if (file_exists($env_path)) {
+        $env = parse_ini_file($env_path);
+        if (!empty($env[$key])) {
+            return $env[$key];
+        }
+    }
+
+    return $default;
+}
 
 function getSupabaseConfig() {
-    $env_path = __DIR__ . '/.env';
-    $env = file_exists($env_path) ? parse_ini_file($env_path) : [];
     return [
-        'url' => $env['SUPABASE_URL'] ?? '',
-        'key' => $env['SUPABASE_ANON_KEY'] ?? ''
+        'url' => getEnvVar('SUPABASE_URL'),
+        'key' => getEnvVar('SUPABASE_ANON_KEY')
     ];
 }
 
-// Function to save chat history (Template)
+// Function to save chat history
 function saveChatHistory($user_id, $message, $reply, $grade) {
     $config = getSupabaseConfig();
     if (!$config['url'] || !$config['key'] || $config['url'] === 'YOUR_SUPABASE_URL_HERE') return false;
 
-    $url = $config['url'] . '/rest/v1/chat_history';
+    $url = rtrim($config['url'], '/') . '/rest/v1/chat_history';
     
     $data = [
-        'user_id' => $user_id, // Could be device ID or kid's name
+        'user_id' => $user_id,
         'message' => $message,
         'reply' => $reply,
-        'grade' => $grade
+        'grade' => (int)$grade
     ];
 
     $options = [
@@ -37,16 +53,16 @@ function saveChatHistory($user_id, $message, $reply, $grade) {
         ]
     ];
     $context  = stream_context_create($options);
-    $response = file_get_contents($url, false, $context);
+    $response = @file_get_contents($url, false, $context);
     return true;
 }
 
-// Function to get chat history for Parent Corner (Template)
+// Function to get chat history for Parent Corner
 function getChatHistory($user_id) {
     $config = getSupabaseConfig();
     if (!$config['url'] || !$config['key'] || $config['url'] === 'YOUR_SUPABASE_URL_HERE') return [];
 
-    $url = $config['url'] . '/rest/v1/chat_history?user_id=eq.' . urlencode($user_id) . '&order=created_at.desc&limit=50';
+    $url = rtrim($config['url'], '/') . '/rest/v1/chat_history?user_id=eq.' . urlencode($user_id) . '&order=created_at.desc&limit=50';
     
     $options = [
         'http' => [
@@ -57,7 +73,8 @@ function getChatHistory($user_id) {
         ]
     ];
     $context  = stream_context_create($options);
-    $response = file_get_contents($url, false, $context);
+    $response = @file_get_contents($url, false, $context);
     
     return json_decode($response, true) ?: [];
 }
+
