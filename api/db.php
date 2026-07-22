@@ -1,5 +1,5 @@
 <?php
-// db.php - Supabase connection via REST API & Vercel Env support
+// api/db.php - Supabase connection via REST API & Vercel Env support
 
 function getEnvVar($key, $default = '') {
     // 1. Check environment variables (Vercel deployment)
@@ -8,10 +8,19 @@ function getEnvVar($key, $default = '') {
     if (isset($_ENV[$key]) && $_ENV[$key] !== '') return $_ENV[$key];
     if (isset($_SERVER[$key]) && $_SERVER[$key] !== '') return $_SERVER[$key];
 
-    // 2. Check local .env file (Local development)
-    $env_path = __DIR__ . '/.env';
+    // 2. Check local .env file in root directory (Local development)
+    $env_path = __DIR__ . '/../.env';
     if (file_exists($env_path)) {
         $env = parse_ini_file($env_path);
+        if (!empty($env[$key])) {
+            return $env[$key];
+        }
+    }
+    
+    // Check local .env in current directory
+    $env_path_curr = __DIR__ . '/.env';
+    if (file_exists($env_path_curr)) {
+        $env = parse_ini_file($env_path_curr);
         if (!empty($env[$key])) {
             return $env[$key];
         }
@@ -77,4 +86,3 @@ function getChatHistory($user_id) {
     
     return json_decode($response, true) ?: [];
 }
-

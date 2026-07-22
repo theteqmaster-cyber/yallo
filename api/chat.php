@@ -1,5 +1,5 @@
 <?php
-// chat.php - Handles communication with Groq API
+// api/chat.php - Handles communication with Groq API on Vercel
 require_once __DIR__ . '/db.php';
 
 header('Content-Type: application/json');
@@ -29,7 +29,7 @@ $system_prompt = "You are Yallo, a friendly, safe, and educational AI learning b
     "Keep responses relatively short so they are easy to read on mobile screens.";
 
 $payload = [
-    "model" => "llama-3.1-8b-instant", // Fast and good for chat
+    "model" => "llama-3.1-8b-instant",
     "messages" => [
         ["role" => "system", "content" => $system_prompt],
         ["role" => "user", "content" => $message]
@@ -48,7 +48,7 @@ $options = [
     ]
 ];
 $context  = stream_context_create($options);
-$response = file_get_contents('https://api.groq.com/openai/v1/chat/completions', false, $context);
+$response = @file_get_contents('https://api.groq.com/openai/v1/chat/completions', false, $context);
 
 if ($response === false) {
     echo json_encode(['error' => 'API request failed']);
@@ -59,7 +59,6 @@ $result = json_decode($response, true);
 $reply = $result['choices'][0]['message']['content'] ?? "Oops, my brain got a bit mixed up. Can you ask me again?";
 
 // Save to Supabase database
-require_once __DIR__ . '/db.php';
 $kid_name = $data['name'] ?? 'Unknown';
 saveChatHistory($kid_name, $message, $reply, $grade);
 
